@@ -1,0 +1,26 @@
+{
+  // null detects the authenticated account or the Actions repository owner.
+  // Set a public username explicitly to override. Never put credentials here.
+  "username": null,
+  "instagram": "god.of.weak",
+  // Leave blank to use the existing GitHub bio; omit the bio if both are empty.
+  "bio": "",
+  "headline": "EEE Diploma Student · Linux Explorer · Technology Learner",
+  "descriptions": [], // Optional additional public paragraphs.
+  "interests": [
+    "Electrical and electronic systems", "GNU/Linux and open source",
+    "Programming and automation", "Embedded systems and homelabs",
+    "Cybersecurity in authorized labs"
+  ],
+  // The named repos get size priority. Other repos use public activity metadata.
+  "major_repos": ["cyber-lab"],
+  "minor_repos": [],
+  // Owner/name or a name under this account; case-insensitive. Streaks are unaffected.
+  "exclude_repos": ["godofweak/godofweak"],
+  "max_planets": 12,
+  "seed": 217414244,
+  // Map a language to an SVG or PNG relative to assets/solar-logos/.
+  // Example: "Custom Language": "custom/logo.svg"
+  "logos": {},
+  "links": [] // Optional objects: {"label": "Website", "url": "https://example.com"}.
+}

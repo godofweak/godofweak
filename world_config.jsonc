@@ -1,0 +1,8 @@
+{
+  // Optional weather coordinates / routine seed belong in world.private.jsonc
+  // or the SOLAR_WORLD_PRIVATE Actions secret, never in this public file.
+  "seed": 27,
+  // Decorative scene settings; time, activity and weather aren't displayed as text.
+  "meal_hours": [7, 13, 20],
+  "phase_hours": {"dawn": 6, "day": 8, "dusk": 17, "night": 19}
+}
