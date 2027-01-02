@@ -1,0 +1,19 @@
+{
+  // Optional weather coordinates / routine seed belong in world.private.jsonc
+  // or the SOLAR_WORLD_PRIVATE Actions secret, never in this public file.
+  // The local path relative to the project root is config/world.private.jsonc (ignored).
+  // Public integer terrain seed; 27 is shipped and 0 is the fallback. Try 42.
+  "seed": 27,
+  // Decorative scene settings; time, activity and weather aren't displayed as text.
+  // Fictional meal hours (IST) as integers from 0 to 23; default [7, 13, 20].
+  // Use [] for no meal-hour overrides, never a real schedule.
+  "meal_hours": [7, 13, 20],
+  // Fictional local phase start hours, each 0–23. Shipped values are shown;
+  // omitted phases fall back to dawn 5, day 7, dusk 17, night 19.
+  "phase_hours": {"dawn": 6, "day": 8, "dusk": 17, "night": 19},
+  // All four switches accept true (default) or false to hide the named layer.
+  "house": true, // House art.
+  "traffic": true, // Street traffic.
+  "activities": true, // Fictional routine and activity details.
+  "weather": true // Weather effects.
+}

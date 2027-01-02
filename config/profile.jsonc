@@ -1,0 +1,29 @@
+{
+  // Default null detects the authenticated account or the Actions repository owner.
+  // Set a public GitHub username explicitly to override, e.g. "octocat". No credentials.
+  "username": null,
+  // Public Instagram handle, with or without @. Blank or null (default) hides it.
+  "instagram": "god.of.weak",
+  // Leave blank (default) to use the existing GitHub bio; omit the bio if both are empty.
+  // Example: "I build small tools for Linux."
+  "bio": "",
+  // Short public headline; blank by default, e.g. "Student · Linux Explorer".
+  "headline": "EEE Diploma Student · Linux Explorer · Technology Learner",
+  // Optional additional public paragraphs (strings); default [], e.g. ["I learn by building."]
+  "descriptions": [],
+  // Public label → text pairs; default {}. Use only information safe to publish.
+  "personal_info": {
+    // "Focus": "Embedded systems"
+  },
+  // Optional public status text. Blank (default) hides it.
+  // "current_activity": "Working through Rustlings",
+  "current_activity": "",
+  // Public interests (strings); default [], e.g. ["GNU/Linux and open source"].
+  "interests": [
+    "Electrical and electronic systems", "GNU/Linux and open source",
+    "Programming and automation", "Embedded systems and homelabs",
+    "Cybersecurity in authorized labs"
+  ],
+  // Optional public HTTPS links; default [].
+  "links": [] // Optional objects: {"label": "Website", "url": "https://example.com"}.
+}

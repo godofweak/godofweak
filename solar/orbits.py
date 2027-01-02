@@ -301,21 +301,21 @@ def _on_orbit(group, position, motion):
     return moving
 
 
-def _planet_diameter(repo, kind):
+def _planet_diameter(repo, kind, scale=1):
     lower, upper = {"major": (47, 59), "minor": (24, 35), "auto": (24, 59)}[kind]
     # Log scaling makes small releases visible without one large repo dominating.
     weight = math.log1p(max(0, repo.get("size", 0))) / 18
     weight += math.log1p(max(0, repo.get("stargazers_count", 0) + repo.get("forks_count", 0))) / 12
-    return round(lower + (upper - lower) * min(1, weight), 2)
+    return round(lower + (upper - lower) * min(1, weight * scale), 2)
 
 
-def _planet(root, repo, kind, index, seed, logos):
+def _planet(root, repo, kind, index, seed, logos, growth_scale):
     track, angle = SLOTS[index]
     rx, ry = TRACKS[track]
     rng = random.Random(f"{seed}:planet:{repo['name']}")
     theta = math.radians(angle + rng.uniform(-1.7, 1.7))
     dx, dy = rx * math.cos(theta), ry * math.sin(theta)
-    diameter = _planet_diameter(repo, kind)
+    diameter = _planet_diameter(repo, kind, growth_scale)
     radius = diameter / 2
     name = _clean(repo["name"])
     planet = _svg(root, "g", data_repo=name, data_track=f"orbit-{track}", data_diameter=f"{diameter:.2f}")
@@ -356,27 +356,34 @@ def render_orbits(config: dict, repos: list[dict], profile: dict, activity: dict
     name = " ".join(EMOJI.sub("", _clean(profile.get("name") or "")).split()) or username or "Solar Profile"
     seed = config.get("seed", 0)
     planets = _select_repositories(config, repos)
-    events = _events(activity)
+    events = _events(activity) if config.get('comets', True) else []
+    show_stars = config.get('streak_stars', True)
+    if not config.get('satellites', True):
+        logos = {}
     root = ET.Element("svg", {"xmlns": "http://www.w3.org/2000/svg", "xmlns:xlink": "http://www.w3.org/1999/xlink",
                              "width": str(WIDTH), "height": str(HEIGHT), "viewBox": f"0 0 {WIDTH} {HEIGHT}",
                              "role": "img", "aria-labelledby": "scene-title scene-desc"})
     _svg(root, "title", id="scene-title").text = f"{name} — Solar Profile"
     names = ", ".join(_clean(repo["name"]) for repo, _ in planets)
     track_summary = f"Repository planets: {names}." if names else "No repository planets."
-    _svg(root, "desc", id="scene-desc").text = (
-        f"{track_summary} Contribution streak: {_streak_status(activity.get('streak'))}. "
-        + ("The latest public event can appear as a comet." if events else "No recent public event for a comet.")
-    )
+    accessible = [track_summary]
+    if show_stars:
+        accessible.append(f"Contribution streak: {_streak_status(activity.get('streak'))}.")
+    if events:
+        accessible.append("The latest public event can appear as a comet.")
+    _svg(root, "desc", id="scene-desc").text = ' '.join(accessible)
     defs = _frame(root, name, username, len(planets))
-    _starfield(root, activity, seed)
+    if show_stars:
+        _starfield(root, activity, seed)
     _tracks(root)
     _comets(root, events, seed)
     _sun(root, defs, avatar_data, seed)
     sprites = _svg(root, "g", id="repository-planets")
     labels = _svg(root, "g", id="planet-labels", pointer_events="none", aria_hidden="true")
     for index, (repo, kind) in enumerate(planets):
-        labels.append(_planet(sprites, repo, kind, index, seed, logos))
+        labels.append(_planet(sprites, repo, kind, index, seed, logos, config.get('growth_scale', 1)))
     if any(image.get("data-language") for image in root.iter("image")):
         _text(root, 44, 443, "SATELLITES  /  LANGUAGE BYTES", 10, MUTED, font_family=FONT, letter_spacing=".8")
-    _tier_legend(root, activity)
+    if show_stars:
+        _tier_legend(root, activity)
     return ET.tostring(root, encoding="unicode")

@@ -12,15 +12,15 @@ To prepare a clean clone of `godofweak/godofweak`, run `./install.ps1 -Repositor
 
 ## Customize
 
-- `config.jsonc`: bio override, technical interests, links, major and minor repositories, planet cap and custom logo mapping. `exclude_repos` accepts case-insensitive names or `owner/name`; excluded projects don't get planets, satellites, or listing links. This does not change account statistics or the contribution streak.
-- `learn_config.jsonc`: manually set `progress` (0–100), `description`, `topics`, `repositories`, HTTPS `resources` and `badge_thresholds`. Defaults are `[0, 20, 40, 60, 80]`, in order from Copper to Platinum. Zero is not an assessment. Empty items aren't shown; `null` hides the progress bar and badge. Links are part of the containing card, not inside the inert SVG image.
-- `world_config.jsonc`: public decorative settings. Trivandrum city-center weather is the default. If you need to override it, put `latitude` and `longitude` (together) or a `routine_seed` in the ignored `world.private.jsonc`. For Actions, use strict JSON in the `SOLAR_WORLD_PRIVATE` secret. Never add exact location or real itinerary data to the repo; the village is fictional.
-- For custom logos, run `./install.ps1 -ImportLogo 'C:\path\logo.svg' -Language 'My Language'`. Add the printed mapping under `logos` in `config.jsonc`; the command won't rewrite comments or overwrite existing art. SVG scripts, external references, styles, unsafe markup and paths outside the logo directory are refused. Preserve upstream permissions.
+- Edit the five commented JSONC files under [`config/`](config/README.md). The guide explains the profile panels, manual study cards, environment, repository visualization and appearance options.
+- Keep optional weather coordinates and the routine seed in the ignored `config/world.private.jsonc` or the `SOLAR_WORLD_PRIVATE` Actions secret. Never commit an exact location or a real itinerary. The countryside uses city-level weather with fictional routines, not the owner's whereabouts.
+- For custom logos, run `./install.ps1 -ImportLogo 'C:\path\logo.svg' -Language 'My Language'` and place its mapping under `logos` in `config/study.jsonc`. Imports reject unsafe or external SVG content, won't rewrite configuration, and won't overwrite existing art.
 
 ## Commands and behavior
 
 ```powershell
 python -B -m unittest discover -s tests
+python -B -m solar.publish --check-config
 python -B -m solar.publish
 python -B -m solar.publish --offline
 ```

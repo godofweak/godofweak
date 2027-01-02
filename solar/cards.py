@@ -258,16 +258,17 @@ def _card_logo(logo_data: str) -> str:
             f'href="{logo_data}" xlink:href="{logo_data}"/>')
 
 
-def _progress_bar(y: int, progress: int) -> str:
+def _progress_bar(y: int, progress: int, colors: dict) -> str:
     label = f"{progress}%"
-    blocks = ['<g id="progress">', _text(_PAD, y, "PROGRESS", 19, _GREEN, bold=True),
-              _text(529 - len(label) * 13, y, label, 20, "#f1f5ff", bold=True)]
+    accent, ink = colors.get('accent', _GREEN), colors.get('ink', '#f1f5ff')
+    blocks = ['<g id="progress">', _text(_PAD, y, "PROGRESS", 19, accent, bold=True),
+              _text(529 - len(label) * 13, y, label, 20, ink, bold=True)]
     for index in range(10):
         x = _PAD + index * 51
-        blocks.append(_rect(x, y + 9, 45, 9, "#283653"))
+        blocks.append(_rect(x, y + 9, 45, 9, colors.get('edge', '#283653')))
         percent = min(10, max(0, progress - 10 * index))
         if percent:
-            blocks.append(_rect(x, y + 9, (45 * percent + 5) // 10, 9, _GREEN))
+            blocks.append(_rect(x, y + 9, (45 * percent + 5) // 10, 9, accent))
     return "".join(blocks) + "</g>"
 
 
@@ -281,16 +282,17 @@ def _study_badge(y: int, index: int) -> str:
             + _text(40, 19, rank, 21, glow, bold=True) + pips + '</g>')
 
 
-def _frame(height: int, has_logo: bool, badge: int | None, has_links: bool) -> str:
+def _frame(height: int, has_logo: bool, badge: int | None, has_links: bool, colors: dict) -> str:
     lower = height - 4
     rim = _BADGE_TIERS[badge][1] if badge is not None else '#344868'
+    frame, panel = colors.get('edge', '#3d527a'), colors.get('panel', '#10192d')
     if has_links:
-        edge = (f'<path id="open-link-edge" d="M12 4H548v8h8V{height}H4V12h8Z" fill="#3d527a"/>'
-                f'<path d="M12 8H548v4h4V{height}H8V12h4Z" fill="#10192d"/>')
+        edge = (f'<path id="open-link-edge" d="M12 4H548v8h8V{height}H4V12h8Z" fill="{frame}"/>'
+                f'<path d="M12 8H548v4h4V{height}H8V12h4Z" fill="{panel}"/>')
         detail = ''
     else:
-        edge = (f'<path d="M12 4H548v8h8v{lower - 20}h-8v8H12v-8H4V12h8z" fill="#3d527a"/>'
-                f'<path d="M12 8H548v4h4v{lower - 20}h-4v4H12v-4H8V12h4z" fill="#10192d"/>')
+        edge = (f'<path d="M12 4H548v8h8v{lower - 20}h-8v8H12v-8H4V12h8z" fill="{frame}"/>'
+                f'<path d="M12 8H548v4h4v{lower - 20}h-4v4H12v-4H8V12h4z" fill="{panel}"/>')
         detail = (_rect(460, lower - 8, 60, 4, "#293d60") + _rect(524, lower - 8, 8, 4, _BLUE)
                   + _rect(536, lower - 8, 8, 4, _RED))
     return (
@@ -305,37 +307,39 @@ def _frame(height: int, has_logo: bool, badge: int | None, has_links: bool) -> s
     )
 
 
-def _card_content(card: dict, badge: int | None) -> tuple[list[str], int]:
+def _card_content(card: dict, badge: int | None, colors: dict) -> tuple[list[str], int]:
     title = card["title"]
     language = card.get("language") or ""
-    parts = [_text(_HEADER_X, 35, "STUDY", 18, _RED, bold=True)]
-    y = 66
+    parts = []
+    y = 61
     for line in _wrap(title, 25):
-        parts.append(_text(_HEADER_X, y, line, 24, "#f1f5ff", bold=True))
+        parts.append(_text(_HEADER_X, y, line, 24, colors.get('ink', '#f1f5ff'), bold=True))
         y += 29
+    if language and re.search(rf'(?<!\w){re.escape(language)}(?!\w)', title, flags=re.I):
+        language = ''  # The card title already names this language.
     for line in _wrap(language, 31):
-        parts.append(_text(_HEADER_X, y - 4, line, 19, _BLUE, bold=True))
+        parts.append(_text(_HEADER_X, y - 4, line, 19, colors.get('accent', _BLUE), bold=True))
         y += 24
     y = max(y + 3, 116)
     progress = card.get("progress")
     if progress is not None:
         parts.append(_study_badge(y - 16, badge))
-        parts.append(_progress_bar(y + 32, progress))
+        parts.append(_progress_bar(y + 32, progress, colors))
         y += 75
     for line in _wrap(card.get("description") or "", 36):
-        parts.append(_text(_PAD, y, line, 22, "#d8e3fa"))
+        parts.append(_text(_PAD, y, line, 22, colors.get('ink', '#d8e3fa')))
         y += 29
     topics = [label for item in card.get("topics") or [] if (label := _clean_text(item))]
     if topics:
-        parts.append(_text(_PAD, y + 1, "TOPICS", 18, _BLUE, bold=True))
+        parts.append(_text(_PAD, y + 1, "TOPICS", 18, colors.get('accent', _BLUE), bold=True))
         y += 26
         for line in _wrap(" · ".join(topics), 37):
-            parts.append(_text(_PAD, y, line, 21, "#b9f6d9"))
+            parts.append(_text(_PAD, y, line, 21, colors.get('ink', '#b9f6d9')))
             y += 28
     return parts, y + 12
 
 
-def render_card(card: dict, logo_data: str, thresholds=BADGE_THRESHOLDS, *, has_links: bool = False) -> str:
+def render_card(card: dict, logo_data: str, thresholds=BADGE_THRESHOLDS, *, has_links: bool = False, colors=None) -> str:
     """Render the card artwork; the enclosing card supplies active links."""
     title = escape(_clean_text(card["title"]))
     if (not isinstance(thresholds, (tuple, list)) or len(thresholds) != 5
@@ -348,8 +352,9 @@ def render_card(card: dict, logo_data: str, thresholds=BADGE_THRESHOLDS, *, has_
         if type(progress) is not int or not 0 <= progress <= 100:
             raise ValueError('progress must be an integer from 0 through 100')
         badge = sum(progress >= threshold for threshold in thresholds) - 1
-    parts, height = _card_content(card, badge)
+    colors = colors or {}
+    parts, height = _card_content(card, badge, colors)
     return (f'<svg xmlns="{_SVG}" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" '
             f'aria-labelledby="title" width="{_WIDTH}" height="{height}" viewBox="0 0 {_WIDTH} {height}">\n'
-            f'<title id="title">{title}</title>\n{_frame(height, bool(logo_data), badge, has_links)}\n{_card_logo(logo_data)}\n'
+            f'<title id="title">{title}</title>\n{_frame(height, bool(logo_data), badge, has_links, colors)}\n{_card_logo(logo_data)}\n'
             f'<g font-family="{_FONT}">\n' + "\n".join(parts) + "\n</g>\n</svg>\n")

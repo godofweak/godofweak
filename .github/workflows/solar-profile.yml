@@ -37,6 +37,7 @@ jobs:
           SOLAR_GITHUB_USERNAME: ${{ github.repository_owner }}
           SOLAR_WORLD_PRIVATE: ${{ secrets.SOLAR_WORLD_PRIVATE }}
         run: |
+          python -B -m solar.publish --check-config
           python -B -m unittest discover -s tests
           python -B -m solar.publish --no-preview
       - name: Publish changed profile files

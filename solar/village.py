@@ -490,13 +490,16 @@ def render_village(world: dict, weather: dict | None, local_time: datetime, user
     phase = _phase_at(world, hour)
     palette = PALETTES[phase]
     code = (weather or {}).get('code')
-    effect = WEATHER_CODES.get(code, '') if type(code) is int else ''
+    effect = WEATHER_CODES.get(code, '') if type(code) is int and world.get('weather', True) else ''
     activity = activity_at(local_time, world.get('routine_seed'), _is_meal(world, hour))
-    commuting = activity in ('departure', 'return')
+    show_activities = world.get('activities', True)
+    show_traffic = world.get('traffic', True)
+    show_house = world.get('house', True)
+    commuting = show_activities and show_traffic and activity in ('departure', 'return')
     college_label = ('<g id="college-activity"><path fill="#233643" stroke="#748f8a" '
                      'd="M476 83H628V106H476Z"/><text x="552" y="99" text-anchor="middle" '
                      'fill="#f8eac7" font-size="13" font-weight="bold" shape-rendering="auto">'
-                     'Went to College</text></g>') if activity in ('departure', 'away') else ''
+                     'Went to College</text></g>') if show_activities and activity in ('departure', 'away') else ''
     backpack = '<path fill="#538a83" d="M-9 -12H-5V-10H-3V-5H-5V-2H-12V-9H-9Z"/>'
     dark = phase in ('dusk', 'night')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -512,16 +515,16 @@ def render_village(world: dict, weather: dict | None, local_time: datetime, user
       {road(dark)}
       {_pond(palette)}
       {_groves()}
-      {_house(phase, _sleeping_player() if activity == 'sleep' else '')}
-      {_smoke() if activity == 'eating' else ''}
+      {_house(phase, _sleeping_player() if show_activities and activity == 'sleep' else '') if show_house else ''}
+      {_smoke() if show_house and show_activities and activity == 'eating' else ''}
       {bus_stop(dark)}
       {_bus_passengers()}
       {_sign(username, bio)}
       {streetlights(dark)}
       {_walkers()}
-      {_awake_player(activity) if activity in PLAYER_ACTIVITIES else ''}
+      {_awake_player(activity) if show_activities and activity in PLAYER_ACTIVITIES else ''}
       {commute(activity, _player_sprite(backpack)) if commuting else ''}
-      {traffic(commuting)}
+      {traffic(commuting) if show_traffic else ''}
       {_weather_scene(phase, effect, code)}
       {college_label}
     </svg>'''

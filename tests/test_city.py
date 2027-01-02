@@ -74,15 +74,26 @@ class CityTests(unittest.TestCase):
     def test_current_year_is_default_and_history_has_two_way_relative_links(self):
         outputs = build_outputs({'username': 'name'}, {}, {}, {
             'profile': {'created_at': '2024-12-31T01:00:00Z'}, 'activity': {'streak': 3},
-            'contribution_years': {'2024': {'2024-12-31': 2}, '2025': {}, '2026': {'2026-01-01': 4}},
+            'contribution_years': {'2024': {'2024-12-31': 2}, '2025': {'2025-01-01': 0}, '2026': {'2026-01-01': 4}},
         }, {}, datetime(2026, 1, 2, tzinfo=timezone.utc))
         readme = outputs['README.md']
         self.assertIn('](assets/solar/city-2026.svg)', readme)
-        self.assertIn('](assets/solar/city-2025.md)', readme)
+        self.assertIn('href="assets/solar/city-2025.md"', readme)
+        self.assertIn('alt="Previous Year · 2025"', readme)
+        self.assertNotIn('Next Year', readme)
+        self.assertNotIn('One plot per day', readme)
         self.assertNotIn('Contribution streak (days)', readme)
         middle = outputs['assets/solar/city-2025.md']
-        self.assertIn('](city-2024.md)', middle)
-        self.assertIn('](city-2026.md)', middle)
+        self.assertIn('href="city-2024.md"', middle)
+        self.assertIn('href="city-2026.md"', middle)
         self.assertIn('](city-2025.svg)', middle)
         self.assertIn('href="preview-city-2025.html"', outputs['preview.html'])
         self.assertIn('href="preview-city-2026.html"', outputs['preview-city-2025.html'])
+
+    def test_unavailable_year_has_no_button(self):
+        outputs = build_outputs({'username': 'name'}, {}, {}, {
+            'profile': {'created_at': '2024-12-31'},
+            'contribution_years': {'2024': {'2024-12-31': 1}, '2025': {}, '2026': {}},
+        }, {}, datetime(2026, 1, 2, tzinfo=timezone.utc))
+        self.assertIn('Previous Year · 2024', outputs['README.md'])
+        self.assertNotIn('assets/solar/city-2025.md', outputs)

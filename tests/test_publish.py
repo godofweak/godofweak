@@ -43,6 +43,39 @@ class PublishTests(unittest.TestCase):
                 self.assertIn(file, preview)
         self.assertNotIn('](null)', readme)
 
+    def test_banner_identity_and_manga_panels_replace_the_text_title(self):
+        now = datetime(2026, 12, 31, tzinfo=timezone.utc)
+        config = {'username': 'godofweak', 'instagram': 'god.of.weak', 'headline': 'Student',
+                  'personal_info': {'Focus': 'Electronics', 'Empty': ' '}, 'interests': ['Python', 'Python']}
+        profile = {'name': 'Sample Name', 'bio': 'A small bio', 'followers': 3}
+        out = build_outputs(config, {}, {}, {'profile': profile}, {}, now)
+        readme = out['README.md']
+        self.assertTrue(readme.startswith('![Animated pixel-art countryside'))
+        self.assertLess(readme.index('/village.svg'), readme.index('/identity.svg'))
+        for feature in ('bio', 'about', 'interests', 'status'):
+            self.assertIn(f'/panel-{feature}.svg', readme)
+        self.assertIn('href="https://www.instagram.com/god.of.weak/"', readme)
+        self.assertNotIn('## Countryside', readme)
+        self.assertNotIn('SOLAR PROFILE ·', readme)
+        self.assertNotIn('Empty:', readme)
+        self.assertIn('## REPO SYSTEM', readme)
+
+    def test_appearance_orders_sections_hides_features_and_changes_motion_speed(self):
+        now = datetime(2026, 12, 31, tzinfo=timezone.utc)
+        args = ({'username': 'godofweak'}, {'cards': [{'title': 'Python'}]}, {}, {'profile': {'bio': 'A bio'}}, {}, now)
+        default = build_outputs(*args)
+        adjusted = build_outputs(*args, {'animation_speed': 2, 'theme': 'paper', 'features': {'bio': False},
+                                         'section_order': ['study', 'profile', 'repos', 'city']})
+        readme = adjusted['README.md']
+        self.assertNotIn('panel-bio', readme)
+        self.assertLess(readme.index('## STUDY'), readme.index('## REPO SYSTEM'))
+        self.assertIn('color-scheme:light', adjusted['preview.html'])
+        def timing(files):
+            root = ET.fromstring(files['assets/solar/orbits.svg'])
+            effect = next(node for node in root.iter() if node.tag.endswith('}animate'))
+            return float(effect.get('dur')[:-1])
+        self.assertAlmostEqual(timing(adjusted), timing(default) / 2, places=3)
+
     def test_learning_links_are_opt_in_and_unsafe_links_are_omitted(self):
         result = build_outputs({'username': 'godofweak', 'instagram': None},
                                {'cards': [{'title': 'Learning Rust', 'repositories': ['godofweak/rustlings', '', 'javascript:alert(1)']}]},

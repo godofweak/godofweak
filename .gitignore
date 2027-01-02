@@ -5,4 +5,5 @@ __pycache__/
 /preview-city-*.html
 /backup/
 /world.private.jsonc
+/config/*.private.jsonc
 /data/solar-weather.local.json

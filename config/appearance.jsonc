@@ -1,0 +1,34 @@
+{
+  // Theme: "midnight" (default, dark) or "paper" (light).
+  "theme": "midnight",
+  // Optional #RGB or #RRGGBB overrides. Default {} uses the selected theme's colors.
+  "colors": {
+    // "panel": "#191e36",  // Panel background.
+    // "ink": "#f4ecd9",    // Main text.
+    // "accent": "#8fe3d4", // Links and highlights.
+    // "muted": "#d1d8ec",  // Secondary text.
+    // "edge": "#373f62"    // Borders and dividers.
+  },
+  // List all four sections once each. The order below is the default; try
+  // ["profile", "study", "repos", "city"]. Hide content with features instead.
+  "section_order": ["profile", "repos", "city", "study"],
+  // "compact" for less space, "comfortable" (default), or "airy" for more space.
+  "spacing": "comfortable",
+  // Animation rate, 0.5–2 inclusive; default 1. For example, 1.5 runs decorative
+  // animation faster without changing the fictional commute schedule.
+  "animation_speed": 1,
+  // Each feature accepts true (default) or false to hide it. Omitted keys stay on.
+  "features": {
+    "banner": true, // Decorative profile banner.
+    "identity": true, // GitHub identity.
+    "bio": true, // Bio text.
+    "about": true, // Public About information.
+    "interests": true, // Interests list.
+    "status": true, // Current activity/status.
+    "instagram": true, // Instagram link.
+    "repos": true, // Repository scene.
+    "city": true, // Contribution City.
+    "study": true, // Study cards.
+    "credits": true // Asset credits.
+  }
+}

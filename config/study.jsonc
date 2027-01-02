@@ -1,0 +1,39 @@
+{
+  // Map a language to an SVG or PNG relative to assets/solar-logos/.
+  // Example: "Custom Language": "custom/logo.svg"
+  // Default {} keeps the bundled logo choices. Use asset paths, not URLs.
+  "logos": {},
+  // Progress is entirely manual. 0 starts tracking, not a skills assessment.
+  // Omit progress or use null to hide the bar. Omit empty descriptions, topics,
+  // and links. Repositories are explicitly selected; owner/name is supported.
+  // A resource is an optional object like {"label": "Guide", "url": "https://example.org/"}.
+  // Inclusive thresholds: Copper, Bronze, Silver, Gold, Platinum.
+  // Five increasing integers starting at 0 and ending at or below 100. The values below
+  // are the default; example override: [0, 25, 50, 75, 95].
+  "badge_thresholds": [0, 20, 40, 60, 80],
+  // Cards appear in list order. Default [] (no cards); only title is required.
+  "cards": [
+    {
+      "title": "Rust", // Nonempty public text, e.g. "Learning Rust".
+      "language": "Rust", // Optional logo key; blank or omitted shows no logo.
+      "progress": 0, // Manual integer 0–100, e.g. 25. Default null (no badge or bar).
+      "description": "Work through Rustlings exercises and build small command-line programs.", // Optional text; default blank.
+      "topics": [], // Optional strings; default [], e.g. ["Ownership", "Error handling"].
+      "repositories": ["godofweak/rustlings"], // Manually selected public repos; default [], e.g. ["owner/practice"].
+      "resources": [ // Optional label and HTTPS URL objects; default [].
+        {"label": "The Rust Book", "url": "https://doc.rust-lang.org/book/"},
+        {"label": "Rustlings (official)", "url": "https://github.com/rust-lang/rustlings"}
+      ]
+    },
+    {
+      "title": "Python", "language": "Python", "progress": 0,
+      "description": "Learn by automating small tasks and processing public data.",
+      "topics": [], "repositories": []
+    },
+    {
+      "title": "Shell", "language": "Shell", "progress": 0,
+      "description": "Practice Linux and lab automation. Keep experiments in authorized environments.",
+      "topics": [], "repositories": ["godofweak/cyber-lab"]
+    }
+  ]
+}

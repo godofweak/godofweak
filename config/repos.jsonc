@@ -1,0 +1,19 @@
+{
+  // The named repos get size priority. Other repos use public activity metadata.
+  // Both lists default to []. Use a repo name or "owner/name", e.g. "cyber-lab".
+  "major_repos": ["cyber-lab"],
+  "minor_repos": [], // Example: ["owner/small-tool"]
+  // Owner/name or a name under this account; case-insensitive. Streaks are unaffected.
+  // Default []; e.g. ["owner/project"]. The account's profile repo is excluded automatically.
+  "exclude_repos": ["godofweak/godofweak"],
+  // Integer from 0 to 12; default 12. Use 0 to show no repository planets.
+  "max_planets": 12,
+  // Integer layout seed; renderer fallback 0. Change it to rearrange the scene deterministically.
+  "seed": 217414244,
+  // These three switches accept true (default) or false to hide the named element.
+  "satellites": true, // Language logo satellites around repository planets.
+  "streak_stars": true, // Stars for the public contribution streak.
+  "comets": true, // Comets for recent public events.
+  // Multiplies the existing logarithmic planet growth weight. 0.25–3; default 1.
+  "growth_scale": 1 // Example: 1.5 for larger planets.
+}

@@ -13,16 +13,19 @@ from xml.etree import ElementTree
 
 from .cards import BADGE_THRESHOLDS, load_logos, render_card
 from .city import render_city
+from .configuration import load_configs, normalize_appearance
 from .data import APIError, DataClient, GITHUB, LOGIN, atomic_write, collect, feeds, load_jsonc, save_state, weather_location
 from .orbits import is_project, project_excluded, render_orbits
-from .village import render_village
+from .panels import render_button, render_identity, render_panel
+from .village import _is_meal, render_village
+from .village_routine import activity_at
 
 
 IST = timezone(timedelta(hours=5, minutes=30), 'IST')
 ROOT = Path(__file__).resolve().parents[1]
 STATE = 'data/solar-state.json'
 PRIVATE_CACHE = 'data/solar-weather.local.json'
-PRIVATE_CONFIG = 'world.private.jsonc'
+PRIVATE_CONFIG = 'config/world.private.jsonc'
 IMAGE_DIR = 'assets/solar'
 CARD_FILE = re.compile(r'learning-\d{2,}\.svg\Z')
 REPO_LINK = re.compile(r'([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)\Z')
@@ -76,7 +79,7 @@ def resolve_username(config, old, client, offline):
             pass
     name = name or old.get('username')
     if not isinstance(name, str) or not LOGIN.fullmatch(name):
-        raise ValueError('no valid GitHub account; authenticate with gh or set username in config.jsonc')
+        raise ValueError('no valid GitHub account; authenticate with gh or set username in config/profile.jsonc')
     return name
 
 
@@ -111,7 +114,42 @@ def _study_links(card, config):
     return result
 
 
-def build_outputs(config, learning, world, data, logos, now):
+def _unique_lines(values, exclude=()):
+    seen = {text.casefold() for text in exclude}
+    result = []
+    for value in values:
+        text = _text(value)
+        if text and text.casefold() not in seen:
+            result.append(text)
+            seen.add(text.casefold())
+    return result
+
+
+def _profile_activity(config, world, now):
+    if label := _text(config.get('current_activity')):
+        return label
+    if not world.get('activities', True):
+        return ''
+    local_time = now.astimezone(IST)
+    state = activity_at(local_time, world.get('routine_seed'), _is_meal(world, local_time.hour))
+    label = {'sleep': 'Resting', 'departure': 'Went to College', 'away': 'Went to College',
+             'return': 'Heading home', 'tv': 'Watching TV'}.get(state, state.capitalize())
+    return f'Illustrated activity: {label}'
+
+
+def _scale_motion(root, speed):
+    for node in root.iter():
+        if node.tag.rsplit('}', 1)[-1] not in ('animate', 'animateMotion', 'animateTransform', 'set'):
+            continue
+        for key in ('dur', 'begin', 'end'):
+            value = node.get(key, '')
+            if re.fullmatch(r'-?(?:\d+\.?\d*|\.\d+)s', value):
+                node.set(key, f'{float(value[:-1]) / speed:.5g}s')
+
+
+def build_outputs(config, learning, world, data, logos, now, appearance=None):
+    appearance = normalize_appearance(appearance)
+    palette, enabled = appearance['colors'], appearance['features']
     username = config['username']
     if not isinstance(username, str) or not LOGIN.fullmatch(username):
         raise ValueError('invalid GitHub username')
@@ -121,12 +159,11 @@ def build_outputs(config, learning, world, data, logos, now):
     bio = _text(config.get('bio')) or _text(profile.get('bio'))
     headline = _text(config.get('headline'))
     display_name = _text(profile.get('name'))
-    descriptions = [_text(item) for item in config.get('descriptions') or []]
+    descriptions = config.get('descriptions') or []
     interests = [item for value in config.get('interests') or [] if (item := _text(value))]
     links = {}
     instagram = _text(config.get('instagram')).lstrip('@')
-    if re.fullmatch(r'[A-Za-z0-9_.]{1,30}', instagram):
-        links['Instagram @' + instagram] = 'https://www.instagram.com/' + instagram + '/'
+
     blog = _https(_text(profile.get('blog')))
     if blog:
         links['Website'] = blog
@@ -148,16 +185,9 @@ def build_outputs(config, learning, world, data, logos, now):
         if stats_status.get(key) in ('cached', 'unavailable'):
             notes.append(f'{title}: {stats_status[key]}')
 
-    md = ['# SOLAR PROFILE · @' + username]
-    html = [f'<header><p class="kicker">POCKET WORLD · ORBITAL ATLAS</p><h1>SOLAR PROFILE <span>@{username}</span></h1>']
-    for text in (display_name if display_name.casefold() != username.casefold() else '', headline, bio, *descriptions):
-        if text:
-            md.extend(('', _markdown(text)))
-            html.append('<p>' + escape(text) + '</p>')
-    html.append('</header>')
-    if interests:
-        md.extend(('', 'Technical interests: ' + ' · '.join(map(_markdown, interests))))
-        html.append('<p class="details"><strong>Technical interests</strong> · ' + ' · '.join(map(escape, interests)) + '</p>')
+    lead = ([], [])
+    sections = {name: ([], []) for name in ('profile', 'repos', 'city', 'study')}
+    md, html = lead
 
     def append_links(items):
         if items:
@@ -170,61 +200,106 @@ def build_outputs(config, learning, world, data, logos, now):
 
     outputs = {}
 
-    def store_image(name, svg):
-        ElementTree.fromstring(svg)
+    def store_image(name, svg, *, animated=False):
+        root = ElementTree.fromstring(svg)
+        if animated and appearance['animation_speed'] != 1:
+            _scale_motion(root, appearance['animation_speed'])
+            svg = ElementTree.tostring(root, encoding='unicode')
         path = f'{IMAGE_DIR}/{name}.svg'
         # Optional SVG layers can leave whitespace-only template lines.
         outputs[path] = '\n'.join(line for line in svg.splitlines() if line.strip()) + '\n'
         return path
 
-    def image(name, alt, svg):
-        path = store_image(name, svg)
-        md.extend(('', f'![{_markdown(alt)}]({path})'))
+    def image(name, alt, svg, *, animated=False, visible=True):
+        path = store_image(name, svg, animated=animated)
+        if not visible:
+            return
+        md.extend(('', f'![{_markdown(alt)}]({path})') if md else (f'![{_markdown(alt)}]({path})',))
         html.append(f'<img src="{path}" alt="{escape(alt)}">')
 
-    append_links(links)
-    heading(2, 'Countryside')
     image('village', 'Animated pixel-art countryside with a hillside house and roadside bus stop',
-          render_village(world, data.get('weather'), now.astimezone(IST), username, bio))
-    heading(2, 'Solar system')
+          render_village(world, data.get('weather'), now.astimezone(IST), username, bio),
+          animated=True, visible=enabled['banner'])
+    if enabled['identity']:
+        image('identity', '@' + username, render_identity(username, data.get('avatar', ''), palette))
+
+    md, html = sections['profile']
+    about = [f'{key}: {value}' for key, item in (config.get('personal_info') or {}).items() if (value := _text(item))]
+    status = [_profile_activity(config, world, now), *(f'{label}: {n:,}' for label, n in figures.items()), *notes]
+    manga = []
+    for feature, label, values in (
+        ('bio', 'BIO', _unique_lines((bio, *descriptions))),
+        ('about', 'ABOUT ME', _unique_lines((display_name, headline, *about), (username, bio))),
+        ('interests', 'INTERESTS', _unique_lines(interests)),
+        ('status', 'STATUS', _unique_lines(status)),
+    ):
+        if enabled[feature] and values:
+            path = store_image('panel-' + feature, render_panel(label, values, palette))
+            manga.append((path, f'{label}: ' + ' · '.join(values)))
+    if manga:
+        md.extend(('', '<p>' + '\n'.join(f'<img src="{path}" width="400" alt="{escape(alt)}">' for path, alt in manga) + '</p>'))
+        html.append('<section class="manga-grid" aria-label="Profile panels">' + ''.join(
+            f'<img src="{path}" alt="{escape(alt)}">' for path, alt in manga) + '</section>')
+    if enabled['instagram'] and re.fullmatch(r'[A-Za-z0-9_.]{1,30}', instagram):
+        label = 'Instagram @' + instagram
+        path = store_image('instagram-button', render_button('@' + instagram, palette, logos.get('Instagram', '')))
+        href = 'https://www.instagram.com/' + instagram + '/'
+        button = f'<a href="{href}"><img src="{path}" alt="{escape(label)}"></a>'
+        md.extend(('', button))
+        html.append(f'<div class="social-button">{button}</div>')
+    append_links(links)
+
+    md, html = sections['repos']
+    if enabled['repos']:
+        heading(2, 'REPO SYSTEM')
     image('orbits', 'Animated repository planets, language satellites, streak stars and an occasional activity comet',
-          render_orbits(config, repos, profile, data.get('activity', {}), data.get('avatar', ''), logos))
-    append_links(repo_links)
-    if figures:
-        heading(2, 'GitHub stats')
-        stats = ' · '.join(f'{label}: {value:,}' for label, value in figures.items())
-        md.extend(('', stats))
-        html.append('<p class="details">' + escape(stats) + '</p>')
-    if notes:
-        md.extend(('', 'Data status · ' + ' · '.join(notes)))
-        html.append('<p class="details">Data status · ' + escape(' · '.join(notes)) + '</p>')
+          render_orbits(config, repos, profile, data.get('activity', {}), data.get('avatar', ''), logos),
+          animated=True, visible=enabled['repos'])
+    if enabled['repos']:
+        append_links(repo_links)
+    md, html = sections['city']
     history = data.get('contribution_years') or {}
-    if history:
+    if history and enabled['city']:
         today = now.astimezone(timezone.utc).date()
         try:
             created = date.fromisoformat(profile['created_at'][:10])
         except (KeyError, TypeError, ValueError):
             created = date(min(map(int, history)), 1, 1)
-        years = list(range(min(created.year, today.year), today.year + 1))
+        years = sorted({today.year, *(year for year in range(created.year, today.year) if history.get(str(year)))})
+
+        def nav(year, *, local=False, in_profile=False):
+            def button(label, target):
+                kind = 'previous' if target < year else 'next'
+                path = store_image(f'year-{kind}-{target}', render_button(label, palette))
+                if local:
+                    href = _city_preview_name(target)
+                elif in_profile:
+                    href = f'{IMAGE_DIR}/city-{target}.md'
+                else:
+                    href = f'city-{target}.md'
+                    path = Path(path).name
+                return f'<a href="{href}"><img src="{path}" width="185" alt="{escape(label)}"></a>'
+
+            return _city_nav(years, year, button, local=local)
+
         heading(2, 'Contribution City')
         image(f'city-{today.year}', _city_alt(today.year), render_city(today.year, history.get(str(today.year), {}), created, today))
-        md.extend(('', CITY_DESCRIPTION, '', _city_nav(years, today.year, lambda year: f'{IMAGE_DIR}/city-{year}.md')))
-        html.extend((f'<p class="details">{CITY_DESCRIPTION}</p>', _city_nav(years, today.year, _city_preview_name, html=True)))
+        md.extend(('', nav(today.year, in_profile=True)))
+        html.append(nav(today.year, local=True))
         for year in years:
             name = f'city-{year}'
             alt = _city_alt(year)
             if year != today.year:
                 store_image(name, render_city(year, history.get(str(year), {}), created, date(year, 12, 31)))
-            nav_md = _city_nav(years, year, lambda other: f'city-{other}.md')
-            outputs[f'{IMAGE_DIR}/{name}.md'] = (f'# Contribution City · {year}\n\n[Back to profile](../../README.md) · {nav_md}'
-                                                 f'\n\n![{alt}]({name}.svg)\n\n{CITY_DESCRIPTION}\n')
-            nav_html = _city_nav(years, year, _city_preview_name, html=True)
-            outputs[_city_preview_name(year)] = (PREVIEW_HEAD + f'<h1>Contribution City · {year}</h1>'
-                                                  '<p><a href="preview.html">Back to profile</a></p>' + nav_html
-                                                  + f'<img src="{IMAGE_DIR}/{name}.svg" alt="{alt}">'
-                                                  f'<p class="details">{CITY_DESCRIPTION}</p>\n</main></body></html>\n')
+            outputs[f'{IMAGE_DIR}/{name}.md'] = (f'# Contribution City · {year}\n\n[Back to profile](../../README.md)'
+                                                 f'\n\n![{alt}]({name}.svg)\n\n{nav(year)}\n')
+            outputs[_city_preview_name(year)] = (_preview_head(appearance) + f'<h1>Contribution City · {year}</h1>'
+                                                  '<p><a href="preview.html">Back to profile</a></p>'
+                                                  f'<img src="{IMAGE_DIR}/{name}.svg" alt="{alt}">'
+                                                  + nav(year, local=True) + '\n</main></body></html>\n')
+    md, html = sections['study']
     cards = [card for card in (learning.get('cards') or []) if isinstance(card, dict) and _text(card.get('title'))]
-    if cards:
+    if cards and enabled['study']:
         heading(2, 'STUDY')
         html.append('<section class="study-grid" aria-label="Study cards">')
         for i, card in enumerate(cards, 1):
@@ -234,27 +309,29 @@ def build_outputs(config, learning, world, data, logos, now):
             links = ' · '.join(f'<a href="{escape(url)}">{escape(label)}</a>'
                                for label, url in _study_links(card, config).items())
             svg = render_card(card, logos.get(_text(card.get('language')), ''),
-                              learning.get('badge_thresholds', BADGE_THRESHOLDS), has_links=bool(links))
+                              learning.get('badge_thresholds', BADGE_THRESHOLDS), has_links=bool(links), colors=palette)
             path = store_image(f'learning-{i:02}', svg)
             card_image = f'<img src="{path}" alt="Study card: {escape(title)}">'
             md_links = f'<br>{links}' if links else ''
             html_links = f'<div class="study-links">{links}</div>' if links else ''
-            md.extend(('', f'<table><tr><td><strong>{escape(title)}</strong><br>{card_image}{md_links}</td></tr></table>'))
-            html.append(f'<article class="study-card"><h3>{escape(title)}</h3>{card_image}{html_links}</article>')
+            md.extend(('', f'<table><tr><td>{card_image}{md_links}</td></tr></table>'))
+            html.append(f'<article class="study-card">{card_image}{html_links}</article>')
         html.append('</section>')
+    md, html = lead
+    for section in appearance['section_order']:
+        part_md, part_html = sections[section]
+        md.extend(part_md)
+        html.extend(part_html)
     credits = {'Open-Meteo': 'https://open-meteo.com/', 'GitHub': 'https://github.com/' + username}
-    md.extend(('', 'Credits: ' + ' · '.join(f'[{name}]({url})' for name, url in credits.items()) +
-               ' · [Asset credits](assets/solar-logos/PROVENANCE.md)'))
-    html.append('<footer>Credits: <a href="https://open-meteo.com/">Open-Meteo</a> · GitHub · '
-                '<a href="assets/solar-logos/PROVENANCE.md">Asset credits</a></footer>')
-    outputs['README.md'] = '\n'.join(md) + '\n'
-    outputs['preview.html'] = PREVIEW_HEAD + '\n'.join(html) + '\n</main></body></html>\n'
+    if enabled['credits']:
+        md.extend(('', 'Credits: ' + ' · '.join(f'[{name}]({url})' for name, url in credits.items()) +
+                   ' · [Asset credits](assets/solar-logos/PROVENANCE.md)'))
+        html.append('<footer>Credits: <a href="https://open-meteo.com/">Open-Meteo</a> · GitHub · '
+                    '<a href="assets/solar-logos/PROVENANCE.md">Asset credits</a></footer>')
+    outputs['README.md'] = '\n'.join(md).strip() + '\n'
+    outputs['preview.html'] = _preview_head(appearance) + '\n'.join(html) + '\n</main></body></html>\n'
     return outputs
 
-
-CITY_DESCRIPTION = ('One plot per day: seven weekday rows and one column per week. Taller, brighter green towers show more contributions. '
-                    'Empty gray plots had zero; dark plots are unavailable or outside the tracked dates. '
-                    'Tower heights are compressed on unusually active days.')
 
 
 def _city_alt(year):
@@ -265,33 +342,45 @@ def _city_preview_name(year):
     return f'preview-city-{year}.html'
 
 
-def _city_nav(years, year, path, *, html=False):
-    links = []
-    if year > years[0]:
-        links.append((f'← Previous: {year - 1}', path(year - 1)))
-    if year < years[-1]:
-        links.append((f'Next: {year + 1} →', path(year + 1)))
-    if not html:
-        return ' · '.join(f'[{label}]({url})' for label, url in links) or f'{year} is the first year.'
-    if not links:
+def _city_nav(years, year, button, *, local=False):
+    position = years.index(year)
+    buttons = []
+    if position:
+        target = years[position - 1]
+        buttons.append(button(f'Previous Year · {target}', target))
+    if position + 1 < len(years):
+        target = years[position + 1]
+        buttons.append(button(f'Next Year · {target}', target))
+    if not buttons:
         return ''
-    return '<nav aria-label="Contribution years" class="city-nav">' + ''.join(
-        f'<a href="{url}">{label}</a>' for label, url in links) + '</nav>'
+    if not local:
+        return '<p>' + ' '.join(buttons) + '</p>'
+    return '<nav aria-label="Contribution years" class="city-nav">' + ''.join(buttons) + '</nav>'
 
 
 PREVIEW_HEAD = '''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SOLAR PROFILE — Local preview</title><style>
-:root{color-scheme:dark;--bg:#101324;--card:#191e36;--edge:#373f62;--text:#f4ecd9;--accent:#8fe3d4;--gold:#ffd895}
+:root{__PREVIEW_THEME__}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,sans-serif}
-main{max-width:1010px;margin:auto;padding:28px 20px 45px}header{background:var(--card);border:1px solid var(--edge);border-left:5px solid var(--accent);padding:18px 22px}
-h1,h2,h3,.kicker{font-family:ui-monospace,Consolas,monospace}h1{margin:0;font-size:clamp(22px,5vw,40px);line-height:1.2}h1 span{color:var(--gold);font-size:.53em;white-space:nowrap}.kicker{color:var(--accent);font-size:12px;letter-spacing:.15em;margin:0 0 8px}header p:last-child{margin-bottom:0}
-h2{padding-top:14px;border-top:1px solid var(--edge);color:var(--gold);line-height:1.2;margin:30px 0 12px}h3{margin:0 0 7px}img{display:block;max-width:100%;height:auto;border:1px solid var(--edge)}a,header,.study-card{overflow-wrap:anywhere}a{color:var(--accent)}.details,.links,footer{color:#d1d8ec}footer{margin-top:28px;font-size:13px}
-.study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.study-card{min-width:0;border:2px solid var(--edge);background:var(--card);padding:10px}.study-card img{width:100%;border:0}.study-links{margin:-1px .714% 0;padding:1px 3.6% 10px;background:#10192d;border:solid #3d527a;border-width:0 3px 3px;border-radius:0 0 4px 4px}
-.city-nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0}
-@media(max-width:660px){main{padding:14px 10px 26px}header{padding:12px}h1 span{white-space:normal}.study-grid{grid-template-columns:minmax(0,1fr)}.study-card{padding:7px}}
+main{max-width:1010px;margin:auto;padding:var(--space) 20px 45px}img[src$="/village.svg"]{width:100%}img[src$="/identity.svg"]{margin:var(--gap) 0}
+h1,h2{font-family:ui-monospace,Consolas,monospace;line-height:1.2}h1{font-size:clamp(22px,5vw,40px)}
+h2{padding-top:14px;border-top:2px solid var(--edge);color:var(--text);margin:var(--space) 0 var(--gap)}img{display:block;max-width:100%;height:auto}a,.study-card{overflow-wrap:anywhere}a{color:var(--accent)}.links,footer{color:var(--muted)}footer{margin-top:var(--space);font-size:13px}
+.manga-grid,.study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}.manga-grid img,.study-card img{width:100%}.study-card{min-width:0}.study-links{margin:-1px .714% 0;padding:1px 3.6% 10px;background:var(--panel);border:solid var(--edge);border-width:0 3px 3px;border-radius:0 0 4px 4px}
+.city-nav,.social-button{display:flex;flex-wrap:wrap;gap:var(--gap);margin:var(--gap) 0}.city-nav a{max-width:100%}.social-button a{max-width:100%}
+@media(max-width:660px){main{padding:var(--gap) 10px 26px}.manga-grid,.study-grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><main>
 '''
+
+
+def _preview_head(appearance):
+    palette = appearance['colors']
+    spacing, gap = {'compact': (19, 8), 'comfortable': (28, 14), 'airy': (40, 21)}[appearance['spacing']]
+    paper = appearance['theme'] == 'paper'
+    bg, scheme = ('#f0e8d7', 'light') if paper else ('#101324', 'dark')
+    theme = (f'color-scheme:{scheme};--bg:{bg};--panel:{palette["panel"]};--edge:{palette["edge"]};--text:{palette["ink"]};'
+             f'--accent:{palette["accent"]};--muted:{palette["muted"]};--space:{spacing}px;--gap:{gap}px')
+    return PREVIEW_HEAD.replace('__PREVIEW_THEME__', theme)
 
 
 def publish(root, outputs, include_preview=True):
@@ -324,11 +413,19 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--offline', action='store_true', help='use the existing snapshot without network access')
     parser.add_argument('--no-preview', action='store_true', help='skip writing the local HTML preview')
+    parser.add_argument('--check-config', action='store_true', help='validate configuration and logo imports without building')
     args = parser.parse_args()
     now = datetime.now(timezone.utc)
     try:
-        config, learning, world = (load_jsonc(ROOT / filename) for filename in ('config.jsonc', 'learn_config.jsonc', 'world_config.jsonc'))
-        world = load_world(world, ROOT / PRIVATE_CONFIG, os.environ.get('SOLAR_WORLD_PRIVATE', ''))
+        config, learning, world, appearance = load_configs(ROOT)
+        local_private = ROOT / PRIVATE_CONFIG
+        if not local_private.is_file():
+            local_private = ROOT / 'world.private.jsonc'  # Continue to honor an unmoved private override.
+        world = load_world(world, local_private, os.environ.get('SOLAR_WORLD_PRIVATE', ''))
+        logos = load_logos(ROOT / 'assets/solar-logos', {**(learning.get('logos') or {}), 'Instagram': 'instagram.svg'})
+        if args.check_config:
+            print('Five JSONC configuration files and logo imports validated.')
+            return 0
         path = ROOT / STATE
         try:
             old = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
@@ -362,11 +459,10 @@ def main():
                 print('Warning: ' + warning, file=sys.stderr)
             if not state.get('profile'):
                 raise ValueError('no matching profile could be retrieved or recovered; retained existing publication')
-        logos = load_logos(ROOT / 'assets/solar-logos', config.get('logos') or {})
         data = feeds(state, now)
-        outputs = build_outputs(config, learning, world, data, logos, now)
+        outputs = build_outputs(config, learning, world, data, logos, now, appearance)
         village_path = f'{IMAGE_DIR}/village.svg'
-        if (not args.offline and not data['weather'] and (ROOT / village_path).is_file()
+        if (not args.offline and world.get('weather', True) and not data['weather'] and (ROOT / village_path).is_file()
                 and original_snapshot.get('username', '').casefold() == config['username'].casefold()):
             outputs.pop(village_path)
             print('Warning: retained the last village scene while weather was unavailable', file=sys.stderr)

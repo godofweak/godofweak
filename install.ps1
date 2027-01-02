@@ -32,7 +32,7 @@ if ($ImportLogo) {
         try {
             $entry = & $python -B -c 'import json, sys; from pathlib import Path; from solar.cards import import_logo; print(json.dumps({sys.argv[2]: import_logo(Path(''assets/solar-logos''), Path(sys.argv[1]))})[1:-1])' $logo $Language
             if ($LASTEXITCODE -ne 0) { throw 'Logo import failed; existing assets were not replaced.' }
-            Write-Host "Add under logos in config.jsonc: $entry"
+            Write-Host "Add under logos in config/study.jsonc: $entry"
         } finally { Pop-Location }
     }
     return
@@ -68,7 +68,8 @@ if ($RepositoryPath) {
     $gitDir = & git -C $target rev-parse --absolute-git-dir
     if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the clone Git directory.' }
 
-    $files = @('.gitignore', 'README.md', 'LICENSE', 'INSTALL.md', 'install.ps1', 'config.jsonc', 'learn_config.jsonc', 'world_config.jsonc', '.github/workflows/solar-profile.yml', 'data/solar-state.json')
+    # Explicit public files only: do not copy any local overrides under config/.
+    $files = @('.gitignore', 'README.md', 'LICENSE', 'INSTALL.md', 'install.ps1', '.github/workflows/solar-profile.yml', 'data/solar-state.json', 'config/README.md', 'config/profile.jsonc', 'config/study.jsonc', 'config/world.jsonc', 'config/repos.jsonc', 'config/appearance.jsonc')
     foreach ($folder in @('solar', 'tests', 'assets/solar', 'assets/solar-logos')) {
         $files += @(Get-ChildItem -LiteralPath (Join-Path $source $folder) -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/]__pycache__[\\/]' -and $_.Extension -ne '.pyc' } | ForEach-Object { $_.FullName.Substring($source.Length + 1) })
     }

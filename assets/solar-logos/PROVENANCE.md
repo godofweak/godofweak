@@ -38,3 +38,7 @@ SHA-256 of non-Git upstream artwork:
 - W3C SVG: `c62bf88b08aabe3f04950aa858e45201453c67095df4a1c23fe1166f1249aa38`
 - Lua PostScript: `7f3eb58572950a6f6d1bc26617baa8c6354a8e76fffe400584048109961726e1`
 - Lua SVG before DOCTYPE removal: `7d966ed19f92117d550a7e7cba1ff8c2f60685f77023813f08ffdafc3ce63d5b`
+
+## Profile button artwork
+
+- `instagram.svg`: [Instagram Glyph Gradient RGB logo](https://commons.wikimedia.org/w/index.php?title=File:Instagram_Glyph_Gradient_RGB_logo.svg&oldid=1261185494), attributed to Meta Inc. and sourced from [Meta's Instagram brand resources](https://www.facebook.com/brand/resources/instagram/instagram-brand/) by Commons. The bundled SVG is byte-identical to the [Commons vector rendition](https://upload.wikimedia.org/wikipedia/commons/2/21/Instagram_Glyph_Gradient_RGB_logo.svg) uploaded by Sanbec on December 28, 2025. It retains the gradient glyph and is not recolored by the panel theme. SHA-256: `a354e62c08dc859af0d6e9e49b7a4b40e44cd878acff37f78721f4941d7cc194`. Commons marks the artwork public domain as simple geometry and flags trademark rights separately. The mark identifies the linked Instagram profile and does not imply Meta or Instagram endorsement.

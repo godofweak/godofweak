@@ -16,6 +16,11 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 
 
 class StudyBadgeTests(unittest.TestCase):
+    def test_language_is_spelled_once_in_card_art(self):
+        svg = render_card({'title': 'Rust', 'language': 'Rust'}, '')
+        root = ET.fromstring(svg)
+        self.assertEqual([node.text for node in root.findall(f'.//{SVG}text')], ['Rust'])
+
     def test_progress_uses_the_five_badge_tiers(self):
         for progress, tier in [(0, 'Copper'), (19, 'Copper'), (20, 'Bronze'),
                                (40, 'Silver'), (60, 'Gold'), (80, 'Platinum'), (100, 'Platinum')]:
