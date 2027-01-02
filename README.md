@@ -2,10 +2,13 @@
 
 ![@godofweak](assets/solar/identity.svg)
 
-<p><img src="assets/solar/panel-bio.svg" width="400" alt="BIO: ⚡ EEE Diploma Student | 🐧 Linux &amp; Programming Enthusiast | 🔐 Cybersecurity &amp; Automation | 🤖 Electronics &amp; Embedded Systems | 🖥️ Homelab &amp; Open Source | 🚀 A">
-<img src="assets/solar/panel-about.svg" width="400" alt="ABOUT ME: god of weak · EEE Diploma Student · Linux Explorer · Technology Learner">
-<img src="assets/solar/panel-interests.svg" width="400" alt="INTERESTS: Electrical and electronic systems · GNU/Linux and open source · Programming and automation · Embedded systems and homelabs · Cybersecurity in authorized labs">
-<img src="assets/solar/panel-status.svg" width="400" alt="STATUS: Illustrated activity: Homework · Public repositories: 3 · Followers: 0 · Following: 0 · Stars across public repositories: 0 · Forks across public repositories: 0"></p>
+<p><img src="assets/solar/panel-about.svg" width="960" alt="ABOUT ME: god of weak · EEE Diploma Student · Linux Explorer · Technology Learner"></p>
+
+<p><img src="assets/solar/panel-bio.svg" width="960" alt="BIO: ⚡ EEE Diploma Student | 🐧 Linux &amp; Programming Enthusiast | 🔐 Cybersecurity &amp; Automation | 🤖 Electronics &amp; Embedded Systems | 🖥️ Homelab &amp; Open Source | 🚀 A"></p>
+
+<p><img src="assets/solar/panel-interests.svg" width="960" alt="INTERESTS: Electrical and electronic systems · GNU/Linux and open source · Programming and automation · Embedded systems and homelabs · Cybersecurity in authorized labs"></p>
+
+<p><img src="assets/solar/panel-status.svg" width="960" alt="STATUS: Illustrated activity: Homework · Public repositories: 3 · Followers: 0 · Following: 0 · Stars across public repositories: 0 · Forks across public repositories: 0"></p>
 
 <a href="https://www.instagram.com/god.of.weak/"><img src="assets/solar/instagram-button.svg" alt="Instagram @god.of.weak"></a>
 

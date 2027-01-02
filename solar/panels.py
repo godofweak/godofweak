@@ -8,6 +8,7 @@ from solar.cards import (_character_width, _clean_text, _DATA_URL, _FONT, _MAX_L
                          _rect, _SVG, _text, _validate_image, _wrap)
 
 _WIDTH = 510
+PANEL_WIDTH = 960
 _COLOR = re.compile(r"(?:#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|[A-Za-z]+)")
 _AVATAR_URL = re.compile(r"data:image/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})")
 _MAX_AVATAR_BYTES = 256 * 1024
@@ -54,20 +55,22 @@ def _columns(text: str) -> int:
 
 def _panel_header(label: list[str], strip_height: int, motif: str, colors: dict) -> str:
     ink, panel, accent, muted = (colors[key] for key in ("ink", "panel", "accent", "muted"))
-    caption_width = max(125, max(map(_columns, label), default=0) * 15 + 33)
+    caption_width = max(150, max(map(_columns, label), default=0) * 19 + 33)
     return (
         '<defs><pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse">'
         f'<path d="M0 0h2v2H0zM4 4h2v2H4z" fill="{muted}"/></pattern></defs>\n'
         '<g shape-rendering="crispEdges">'
+        f'<g transform="translate({PANEL_WIDTH - _WIDTH} 0)">'
         + _rect(337, 15, 155, 43, "url(#halftone)")
         + f'<path d="M338 54h38l40-35h-11zM382 54h11l30-26h-5z" fill="{muted}"/>'
         + _stepped(435, 16, 52, 42, ink)
         + _stepped(437, 18, 48, 38, panel)
         + f'<path d="{motif}" transform="translate(445 21)" fill="{accent}" fill-rule="evenodd"/>'
+        + '</g>'
         + _stepped(20, 16, caption_width, strip_height, ink)
         + _rect(12, 22, 5, strip_height - 12, accent)
         + '</g>\n'
-        + ''.join(_text(34, 43 + 26 * index, line, 24, panel, bold=True)
+        + ''.join(_text(34, 48 + 34 * index, line, 31, panel, bold=True)
                   for index, line in enumerate(label))
     )
 
@@ -76,22 +79,22 @@ def render_panel(label: str, lines: list[str], palette: dict) -> str:
     """Render a labeled profile section with a wrapped, expandable body."""
     colors = _colors(palette)
     label = _clean_text(label)
-    heading = _wrap(label, 19)
-    body = [row for line in lines for row in _wrap(line, 32)]
-    header_height = 39 + 26 * max(0, len(heading) - 1)
-    first_baseline = 52 + header_height
-    height = first_baseline + 29 * max(0, len(body) - 1) + 28
+    heading = _wrap(label, 32)
+    body = [row for line in lines for row in _wrap(line, 43)]
+    header_height = 43 + 34 * max(0, len(heading) - 1)
+    first_baseline = 64 + header_height
+    height = first_baseline + 42 * max(0, len(body) - 1) + 32
     motif = _MOTIFS.get(label.upper(), _MOTIFS["BIO"])
     artwork = (
-        _frame(_WIDTH, height, colors)
+        _frame(PANEL_WIDTH, height, colors)
         + _panel_header(heading, header_height, motif, colors)
-        + _rect(23, 25 + header_height, 465, 2, colors["edge"])
-        + ''.join(_text(28, first_baseline + 29 * index, line, 22, colors["ink"])
+        + _rect(23, 25 + header_height, PANEL_WIDTH - 45, 2, colors["edge"])
+        + ''.join(_text(28, first_baseline + 42 * index, line, 34, colors["ink"])
                   for index, line in enumerate(body))
-        + _rect(437, height - 17, 30, 3, colors["muted"])
-        + _rect(471, height - 17, 17, 3, colors["accent"])
+        + _rect(PANEL_WIDTH - 73, height - 17, 30, 3, colors["muted"])
+        + _rect(PANEL_WIDTH - 39, height - 17, 17, 3, colors["accent"])
     )
-    return _document(_WIDTH, height, label, artwork, "\n".join(map(_clean_text, lines)).strip())
+    return _document(PANEL_WIDTH, height, label, artwork, "\n".join(map(_clean_text, lines)).strip())
 
 
 def _avatar_is_embedded(avatar: str) -> bool:

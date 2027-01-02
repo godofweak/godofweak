@@ -52,8 +52,10 @@ class PublishTests(unittest.TestCase):
         readme = out['README.md']
         self.assertTrue(readme.startswith('![Animated pixel-art countryside'))
         self.assertLess(readme.index('/village.svg'), readme.index('/identity.svg'))
-        for feature in ('bio', 'about', 'interests', 'status'):
-            self.assertIn(f'/panel-{feature}.svg', readme)
+        for document in (readme, out['preview.html']):
+            positions = [document.index(f'/panel-{feature}.svg') for feature in ('about', 'bio', 'interests', 'status')]
+            self.assertEqual(positions, sorted(positions))
+        self.assertEqual(readme.count('<p><img src="assets/solar/panel-'), 4)
         self.assertIn('href="https://www.instagram.com/god.of.weak/"', readme)
         self.assertNotIn('## Countryside', readme)
         self.assertNotIn('SOLAR PROFILE ·', readme)

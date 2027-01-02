@@ -21,7 +21,7 @@ class PanelTests(unittest.TestCase):
         short = ET.fromstring(render_panel("BIO", ["One line"], PALETTE))
         tall = ET.fromstring(render_panel("BIO", [text], PALETTE))
         self.assertGreater(int(tall.get("height")), int(short.get("height")))
-        self.assertEqual(tall.get("width"), "510")
+        self.assertEqual(tall.get("width"), "960")
         visible = "".join(node.text for node in tall.iter(SVG + "text"))
         self.assertEqual("".join(visible.split()).removeprefix("BIO"), "".join(text.split()))
         self.assertIsNone(tall.find(".//" + SVG + "work"))

@@ -16,7 +16,7 @@ from .city import render_city
 from .configuration import load_configs, normalize_appearance
 from .data import APIError, DataClient, GITHUB, LOGIN, atomic_write, collect, feeds, load_jsonc, save_state, weather_location
 from .orbits import is_project, project_excluded, render_orbits
-from .panels import render_button, render_identity, render_panel
+from .panels import PANEL_WIDTH, render_button, render_identity, render_panel
 from .village import _is_meal, render_village
 from .village_routine import activity_at
 
@@ -228,8 +228,8 @@ def build_outputs(config, learning, world, data, logos, now, appearance=None):
     status = [_profile_activity(config, world, now), *(f'{label}: {n:,}' for label, n in figures.items()), *notes]
     manga = []
     for feature, label, values in (
-        ('bio', 'BIO', _unique_lines((bio, *descriptions))),
         ('about', 'ABOUT ME', _unique_lines((display_name, headline, *about), (username, bio))),
+        ('bio', 'BIO', _unique_lines((bio, *descriptions))),
         ('interests', 'INTERESTS', _unique_lines(interests)),
         ('status', 'STATUS', _unique_lines(status)),
     ):
@@ -237,8 +237,9 @@ def build_outputs(config, learning, world, data, logos, now, appearance=None):
             path = store_image('panel-' + feature, render_panel(label, values, palette))
             manga.append((path, f'{label}: ' + ' · '.join(values)))
     if manga:
-        md.extend(('', '<p>' + '\n'.join(f'<img src="{path}" width="400" alt="{escape(alt)}">' for path, alt in manga) + '</p>'))
-        html.append('<section class="manga-grid" aria-label="Profile panels">' + ''.join(
+        for path, alt in manga:
+            md.extend(('', f'<p><img src="{path}" width="{PANEL_WIDTH}" alt="{escape(alt)}"></p>'))
+        html.append('<section class="manga-stack" aria-label="Profile panels">' + ''.join(
             f'<img src="{path}" alt="{escape(alt)}">' for path, alt in manga) + '</section>')
     if enabled['instagram'] and re.fullmatch(r'[A-Za-z0-9_.]{1,30}', instagram):
         label = 'Instagram @' + instagram
@@ -366,9 +367,9 @@ PREVIEW_HEAD = '''<!doctype html>
 main{max-width:1010px;margin:auto;padding:var(--space) 20px 45px}img[src$="/village.svg"]{width:100%}img[src$="/identity.svg"]{margin:var(--gap) 0}
 h1,h2{font-family:ui-monospace,Consolas,monospace;line-height:1.2}h1{font-size:clamp(22px,5vw,40px)}
 h2{padding-top:14px;border-top:2px solid var(--edge);color:var(--text);margin:var(--space) 0 var(--gap)}img{display:block;max-width:100%;height:auto}a,.study-card{overflow-wrap:anywhere}a{color:var(--accent)}.links,footer{color:var(--muted)}footer{margin-top:var(--space);font-size:13px}
-.manga-grid,.study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}.manga-grid img,.study-card img{width:100%}.study-card{min-width:0}.study-links{margin:-1px .714% 0;padding:1px 3.6% 10px;background:var(--panel);border:solid var(--edge);border-width:0 3px 3px;border-radius:0 0 4px 4px}
+.manga-stack,.study-grid{display:grid;gap:var(--gap);align-items:start}.manga-stack{grid-template-columns:minmax(0,1fr)}.study-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manga-stack img,.study-card img{width:100%}.study-card{min-width:0}.study-links{margin:-1px .714% 0;padding:1px 3.6% 10px;background:var(--panel);border:solid var(--edge);border-width:0 3px 3px;border-radius:0 0 4px 4px}
 .city-nav,.social-button{display:flex;flex-wrap:wrap;gap:var(--gap);margin:var(--gap) 0}.city-nav a{max-width:100%}.social-button a{max-width:100%}
-@media(max-width:660px){main{padding:var(--gap) 10px 26px}.manga-grid,.study-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:660px){main{padding:var(--gap) 10px 26px}.study-grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><main>
 '''
 
